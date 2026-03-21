@@ -10,6 +10,8 @@ import {
   RotateCcw,
   ChevronUp,
   ChevronDown,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { useVisualizerStore } from "@/store/useVisualizerStore";
@@ -42,6 +44,8 @@ export function Modal({
     currentStepIndex,
     playbackSpeed,
     setPlaybackSpeed,
+    isTTSActive,
+    toggleTTS,
   } = useVisualizerStore();
 
   const currentExplanation =
@@ -65,26 +69,42 @@ export function Modal({
 
   const playbackControls = (
     <>
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-xs font-black uppercase tracking-wider">Speed:</span>
-        {[
-          { label: "0.5x", value: 2000 },
-          { label: "1x", value: 1000 },
-          { label: "2x", value: 500 },
-          { label: "4x", value: 250 },
-        ].map((s) => (
-          <button
-            key={s.value}
-            onClick={() => setPlaybackSpeed(s.value)}
-            className={`px-2 py-1 text-xs font-black border-brutal-thin transition-all ${
-              playbackSpeed === s.value
-                ? "bg-primary shadow-brutal-sm"
-                : "bg-white hover:bg-surface-alt"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-black uppercase tracking-wider">Speed:</span>
+          {[
+            { label: "0.5x", value: 2000 },
+            { label: "1x", value: 1000 },
+            { label: "2x", value: 500 },
+            { label: "4x", value: 250 },
+          ].map((s) => (
+            <button
+              key={s.value}
+              disabled={isTTSActive}
+              onClick={() => setPlaybackSpeed(s.value)}
+              className={`px-2 py-1 text-xs font-black border-brutal-thin transition-all disabled:opacity-50 ${
+                playbackSpeed === s.value
+                  ? "bg-primary shadow-brutal-sm"
+                  : "bg-white hover:bg-surface-alt"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        
+        <div className="flex-1" />
+
+        <button
+          onClick={toggleTTS}
+          className={`px-3 py-1 flex items-center gap-2 text-xs font-black border-brutal-thin transition-all ${
+            isTTSActive ? "bg-accent-yellow shadow-brutal-sm" : "bg-white hover:bg-surface-alt"
+          }`}
+          title="Toggle Text to Speech"
+        >
+          {isTTSActive ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          TTS
+        </button>
       </div>
 
       <div className="flex items-center justify-center gap-2">

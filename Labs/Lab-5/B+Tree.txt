@@ -1,0 +1,31 @@
+B+TREE INSERTION ALGORITHM
+
+Step 1: Check if root is NULL. If yes, create new root node, insert key, set n=1.
+
+Step 2: If root exists, traverse tree to find appropriate leaf node for insertion.
+
+Step 3: Check if current node is full (n == 2*t-1). If full, perform split operation.
+
+Step 4: During split in B+Tree, copy middle key to parent (unlike B-Tree where middle is removed from leaf).
+
+Step 5: Link right leaf node to next pointer of left leaf node (maintain leaf linked list).
+
+Step 6: If leaf node is not full, insert key in sorted order and increment n.
+
+Step 7: If internal node is not full, find appropriate child based on key comparison.
+
+Step 8: Recursively call insertion on selected child node.
+
+Step 9: Repeat until key is inserted in a leaf node.
+
+Step 10: All data values exist only in leaf nodes, internal nodes contain only separators.
+
+KEY DIFFERENCES FROM B-TREE:
+- All keys appear in leaf nodes
+- Internal nodes contain only separator keys (copied, not moved)
+- Leaf nodes are linked for efficient range queries
+- Subtree pointers in internal nodes only guide searches
+
+MAPPING TO CODE:
+//1 -> Steps 1-5 (Initialization, Root Check, Split, Promotion, Leaf Linking)
+//2 -> Steps 6-8 (Leaf Insertion, Child Selection, Recursive Call)

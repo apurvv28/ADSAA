@@ -7,20 +7,54 @@ import { Node3D } from "./Node3D";
 import { Edge3D } from "./Edge3D";
 import { GroupRect3D } from "./GroupRect3D";
 import { useEffect, Suspense } from "react";
+import { useTTS } from "@/hooks/useTTS";
 
 export function Engine3D() {
-  const { currentStepIndex, steps, isPlaying, nextStep, playbackSpeed } =
+  const { currentStepIndex, steps, isPlaying, nextStep, playbackSpeed, isTTSActive } =
     useVisualizerStore();
+  const { speak, stop } = useTTS();
   const currentStep = steps[currentStepIndex];
 
-  // Auto-playback
+  // Auto-playback logic
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
+    
     if (isPlaying && currentStepIndex < steps.length - 1) {
-      timeoutId = setTimeout(() => nextStep(), playbackSpeed);
+      if (isTTSActive) {
+        // TTS Mode: speak then callback nextStep
+        speak(currentStep?.explanation || "", {
+          onEnd: () => {
+            // Only advance if we are still playing and TTS is still active
+            const latest = useVisualizerStore.getState();
+            if (latest.isPlaying && latest.isTTSActive) {
+                nextStep();
+            }
+          }
+        });
+      } else {
+        // Standard Timer Mode
+        timeoutId = setTimeout(() => nextStep(), playbackSpeed);
+      }
+    } else if (isPlaying && currentStepIndex >= steps.length - 1) {
+      if (isTTSActive) {
+        speak(currentStep?.explanation || "", {
+           onEnd: () => {
+             const latest = useVisualizerStore.getState();
+             if (latest.currentStepIndex >= latest.steps.length - 1) {
+                useVisualizerStore.setState({ isPlaying: false });
+             }
+           }
+        });
+      } else {
+        useVisualizerStore.setState({ isPlaying: false });
+      }
     }
-    return () => clearTimeout(timeoutId);
-  }, [isPlaying, currentStepIndex, steps.length, nextStep, playbackSpeed]);
+
+    return () => {
+      clearTimeout(timeoutId);
+      if (isTTSActive) stop();
+    };
+  }, [isPlaying, currentStepIndex, steps, nextStep, playbackSpeed, isTTSActive, speak, stop, currentStep?.explanation]);
 
   if (!currentStep) {
     return (

@@ -11,7 +11,12 @@ import {
   RotateCcw,
   ChevronUp,
   ChevronDown,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { useTTS } from "@/hooks/useTTS";
+import { GreedySetupForms } from "./GreedySetupForms";
+import { DPSetupForms } from "./DPSetupForms";
 
 export type GreedyDPAlgorithm =
   | "fractional-knapsack"
@@ -23,15 +28,15 @@ export type GreedyDPAlgorithm =
   | "matrix-chain"
   | "lcs";
 
-type VisualStep = {
+export type VisualStep = {
   explanation: string;
   activeCodeLine: number;
   data: Record<string, unknown>;
 };
 
-type AlgoKind = "fractional" | "job" | "huffman" | "dp-table" | "tsp";
+export type AlgoKind = "fractional" | "job" | "huffman" | "dp-table" | "tsp";
 
-type AlgoConfig = {
+export type AlgoConfig = {
   title: string;
   accent: string;
   kind: AlgoKind;
@@ -667,34 +672,68 @@ export function GreedyDPVisualizer({
   onClose,
   algorithm,
 }: GreedyDPVisualizerProps) {
-  const config = CONFIGS[algorithm];
+  const isGreedy = ["fractional-knapsack", "job-sequencing", "huffman-coding"].includes(algorithm);
+  const [isSettingUp, setIsSettingUp] = useState(false);
+  const [dynamicConfig, setDynamicConfig] = useState<AlgoConfig | null>(null);
 
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(900);
   const [isMobileCodeOpen, setIsMobileCodeOpen] = useState(false);
+  const [isTTSActive, setIsTTSActive] = useState(false);
+  const { speak, stop } = useTTS();
 
   useEffect(() => {
-    if (!isOpen || !isPlaying) return;
+    if (isOpen) {
+      setIsSettingUp(true);
+      setDynamicConfig(null);
+      setCurrentStepIdx(0);
+      setIsPlaying(false);
+      setIsMobileCodeOpen(false);
+    }
+  }, [algorithm, isOpen]);
 
-    const id = window.setInterval(() => {
-      setCurrentStepIdx((prev) => {
-        if (prev >= config.steps.length - 1) {
-          setIsPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, speed);
-
-    return () => window.clearInterval(id);
-  }, [isOpen, isPlaying, speed, config.steps.length]);
+  const config = dynamicConfig || CONFIGS[algorithm];
 
   const currentStep = config.steps[currentStepIdx] ?? config.steps[0];
   const progress = useMemo(
     () => ((currentStepIdx + 1) / config.steps.length) * 100,
     [currentStepIdx, config.steps.length]
   );
+
+  useEffect(() => {
+    if (!isOpen || !isPlaying || isSettingUp) return;
+
+    if (isTTSActive) {
+      speak(currentStep?.explanation || "", {
+        onEnd: () => {
+          if (isPlaying && isTTSActive) {
+            setCurrentStepIdx((prev) => {
+              if (prev >= config.steps.length - 1) {
+                setIsPlaying(false);
+                return prev;
+              }
+              return prev + 1;
+            });
+          }
+        }
+      });
+      return () => {
+        if (isTTSActive) stop();
+      };
+    } else {
+      const id = window.setInterval(() => {
+        setCurrentStepIdx((prev) => {
+          if (prev >= config.steps.length - 1) {
+            setIsPlaying(false);
+            return prev;
+          }
+          return prev + 1;
+        });
+      }, speed);
+      return () => window.clearInterval(id);
+    }
+  }, [isOpen, isPlaying, speed, config.steps.length, isTTSActive, currentStep?.explanation, speak, stop, isSettingUp]);
 
   const handleClose = () => {
     setIsPlaying(false);
@@ -704,23 +743,85 @@ export function GreedyDPVisualizer({
 
   if (!isOpen) return null;
 
+  if (isSettingUp) {
+    return (
+      <AnimatePresence>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-x-0 bottom-0 top-24 z-70 flex items-start justify-center p-4 bg-black/50 overflow-y-auto"
+        >
+          <motion.div
+            initial={{ scale: 0.95, y: 20 }}
+            animate={{ scale: 1, y: 0 }}
+            exit={{ scale: 0.95, y: 20 }}
+            className="w-full max-w-2xl mt-10 lg:mt-20"
+          >
+            {isGreedy ? (
+              <GreedySetupForms 
+                algorithm={algorithm}
+                defaultConfig={CONFIGS[algorithm]}
+                onStart={(newConfig) => {
+                  setDynamicConfig(newConfig);
+                  setIsSettingUp(false);
+                  setCurrentStepIdx(0);
+                  setIsPlaying(false);
+                }}
+                onCancel={handleClose}
+              />
+            ) : (
+              <DPSetupForms 
+                algorithm={algorithm}
+                defaultConfig={CONFIGS[algorithm]}
+                onStart={(newConfig) => {
+                  setDynamicConfig(newConfig);
+                  setIsSettingUp(false);
+                  setCurrentStepIdx(0);
+                  setIsPlaying(false);
+                }}
+                onCancel={handleClose}
+              />
+            )}
+          </motion.div>
+        </motion.div>
+      </AnimatePresence>
+    );
+  }
+
   const playbackControls = (
     <>
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-xs font-black uppercase tracking-wider">Speed:</span>
-        {SPEEDS.map((option) => (
-          <button
-            key={option.value}
-            onClick={() => setSpeed(option.value)}
-            className={`px-2 py-1 text-xs font-black border-brutal-thin transition-all ${
-              speed === option.value
-                ? "bg-primary shadow-brutal-sm"
-                : "bg-white hover:bg-surface-alt"
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-black uppercase tracking-wider">Speed:</span>
+          {SPEEDS.map((option) => (
+            <button
+              key={option.value}
+              disabled={isTTSActive}
+              onClick={() => setSpeed(option.value)}
+              className={`px-2 py-1 text-xs font-black border-brutal-thin transition-all disabled:opacity-50 ${
+                speed === option.value
+                  ? "bg-primary shadow-brutal-sm"
+                  : "bg-white hover:bg-surface-alt"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1" />
+
+        <button
+          onClick={() => setIsTTSActive(!isTTSActive)}
+          className={`px-3 py-1 flex items-center gap-2 text-xs font-black border-brutal-thin transition-all ${
+            isTTSActive ? "bg-accent-yellow shadow-brutal-sm" : "bg-white hover:bg-surface-alt"
+          }`}
+          title="Toggle Text to Speech"
+        >
+          {isTTSActive ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          TTS
+        </button>
       </div>
 
       <div className="flex items-center justify-center gap-2">

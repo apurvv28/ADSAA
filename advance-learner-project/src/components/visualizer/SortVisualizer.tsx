@@ -11,7 +11,10 @@ import {
   RotateCcw,
   ChevronUp,
   ChevronDown,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { useTTS } from "@/hooks/useTTS";
 import {
   generateMergeSortSteps,
   generateQuickSortSteps,
@@ -83,6 +86,8 @@ export function SortVisualizer({ isOpen, onClose, algorithm }: SortVisualizerPro
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(900);
   const [isMobileCodeOpen, setIsMobileCodeOpen] = useState(false);
+  const [isTTSActive, setIsTTSActive] = useState(false);
+  const { speak, stop } = useTTS();
 
   const step = steps[currentStep];
   const activeStep = step ?? steps[0];
@@ -94,18 +99,36 @@ export function SortVisualizer({ isOpen, onClose, algorithm }: SortVisualizerPro
   useEffect(() => {
     if (!isOpen || !isPlaying || steps.length === 0) return;
 
-    const timer = window.setInterval(() => {
-      setCurrentStep((prev) => {
-        if (prev >= steps.length - 1) {
-          setIsPlaying(false);
-          return prev;
+    if (isTTSActive) {
+      speak(activeStep?.explanation || "", {
+        onEnd: () => {
+          if (isPlaying && isTTSActive) {
+            setCurrentStep((prev) => {
+              if (prev >= steps.length - 1) {
+                setIsPlaying(false);
+                return prev;
+              }
+              return prev + 1;
+            });
+          }
         }
-        return prev + 1;
       });
-    }, speed);
-
-    return () => window.clearInterval(timer);
-  }, [isOpen, isPlaying, speed, steps.length]);
+      return () => {
+        if (isTTSActive) stop();
+      };
+    } else {
+      const timer = window.setInterval(() => {
+        setCurrentStep((prev) => {
+          if (prev >= steps.length - 1) {
+            setIsPlaying(false);
+            return prev;
+          }
+          return prev + 1;
+        });
+      }, speed);
+      return () => window.clearInterval(timer);
+    }
+  }, [isOpen, isPlaying, speed, steps.length, isTTSActive, activeStep?.explanation, speak, stop]);
 
   const runSimulation = (values: readonly number[]) => {
     const valid = values.slice(0, 20);
@@ -135,21 +158,37 @@ export function SortVisualizer({ isOpen, onClose, algorithm }: SortVisualizerPro
 
   const playbackControls = (
     <>
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-xs font-black uppercase tracking-wider">Speed:</span>
-        {SPEEDS.map((option) => (
-          <button
-            key={option.value}
-            onClick={() => setSpeed(option.value)}
-            className={`px-2 py-1 text-xs font-black border-brutal-thin transition-all ${
-              speed === option.value
-                ? "bg-primary shadow-brutal-sm"
-                : "bg-white hover:bg-surface-alt"
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-black uppercase tracking-wider">Speed:</span>
+          {SPEEDS.map((option) => (
+            <button
+              key={option.value}
+              disabled={isTTSActive}
+              onClick={() => setSpeed(option.value)}
+              className={`px-2 py-1 text-xs font-black border-brutal-thin transition-all disabled:opacity-50 ${
+                speed === option.value
+                  ? "bg-primary shadow-brutal-sm"
+                  : "bg-white hover:bg-surface-alt"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1" />
+
+        <button
+          onClick={() => setIsTTSActive(!isTTSActive)}
+          className={`px-3 py-1 flex items-center gap-2 text-xs font-black border-brutal-thin transition-all ${
+            isTTSActive ? "bg-accent-yellow shadow-brutal-sm" : "bg-white hover:bg-surface-alt"
+          }`}
+          title="Toggle Text to Speech"
+        >
+          {isTTSActive ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          TTS
+        </button>
       </div>
 
       <div className="flex items-center justify-center gap-2">

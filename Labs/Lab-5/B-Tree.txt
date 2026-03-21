@@ -1,0 +1,23 @@
+B-TREE INSERTION ALGORITHM
+
+Step 1: Check if root is NULL. If yes, create a new node as root, insert key, and increment count.
+
+Step 2: If root is not NULL, traverse tree to find appropriate leaf node for insertion.
+
+Step 3: Check if current node is full (n == 2*t-1). If full, split the node into two nodes.
+
+Step 4: During split, move middle key to parent, left keys to left child, right keys to right child.
+
+Step 5: After split, recursively move to appropriate child based on key comparison.
+
+Step 6: If current node is not full and is a leaf, insert key in sorted order and increment count.
+
+Step 7: If current node is not full and is internal, find child pointer where key should be inserted.
+
+Step 8: Recursively call insertion on the appropriate child node.
+
+Step 9: Repeat steps 3-8 until key is inserted in a leaf node.
+
+MAPPING:
+//1 -> Steps 3-5 (Split operation)
+//2 -> Steps 6-8 (Insert in non-full node)

@@ -26,6 +26,7 @@ import { BTreeVisualizer } from "@/components/visualizer/BTreeVisualizer";
 import { BPlusTreeVisualizer } from "@/components/visualizer/BPlusTreeVisualizer";
 import { SortVisualizer } from "@/components/visualizer/SortVisualizer";
 import { GreedyDPVisualizer } from "@/components/visualizer/GreedyDPVisualizer";
+import { GraphVisualizer } from "@/components/visualizer/GraphVisualizer";
 
 type AlgorithmCategory = "tree" | "graph" | "algorithm" | "greedy" | "dp";
 
@@ -102,7 +103,46 @@ const algorithms: AlgorithmCard[] = [
     icon: <Waypoints className="w-5 h-5" />,
     accentColor: "#FF9F1C",
   },
-  
+  {
+    id: "bellman-ford",
+    title: "Bellman Ford Algorithm",
+    category: "graph",
+    description: "Computes shortest paths from a single source vertex to all other vertices, handling negative weights.",
+    icon: <Route className="w-5 h-5" />,
+    accentColor: "#9B5DE5",
+  },
+  {
+    id: "floyd-warshall",
+    title: "Floyd Warshall Algorithm",
+    category: "graph",
+    description: "Finds shortest paths between all pairs of vertices in a weighted graph.",
+    icon: <Network className="w-5 h-5" />,
+    accentColor: "#FF6B6B",
+  },
+  {
+    id: "prim",
+    title: "Prim's Algorithm",
+    category: "graph",
+    description: "Finds a minimum spanning tree for a weighted undirected graph.",
+    icon: <Waypoints className="w-5 h-5" />,
+    accentColor: "#00CC66",
+  },
+  {
+    id: "bfs",
+    title: "Breadth-First Search",
+    category: "graph",
+    description: "Explores nodes level by level using a Queue.",
+    icon: <Database className="w-5 h-5" />,
+    accentColor: "#4D9FFF",
+  },
+  {
+    id: "dfs",
+    title: "Depth-First Search",
+    category: "graph",
+    description: "Explores as far as possible along each branch before backtracking using a Stack.",
+    icon: <Layers className="w-5 h-5" />,
+    accentColor: "#FFE500",
+  },
   {
     id: "quicksort",
     title: "Quick Sort",
@@ -412,6 +452,13 @@ export default function DashboardPage() {
           isOpen
           onClose={() => setActiveModal(null)}
           algorithm="lcs"
+        />
+      )}
+      {["dijkstra", "bellman-ford", "floyd-warshall", "astar", "prim", "kruskal", "bfs", "dfs"].includes(activeModal || "") && (
+        <GraphVisualizer
+          isOpen={true}
+          onClose={() => setActiveModal(null)}
+          algorithm={activeModal as any}
         />
       )}
     </>
