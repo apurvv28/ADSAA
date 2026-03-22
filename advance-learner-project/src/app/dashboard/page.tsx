@@ -18,6 +18,8 @@ import {
   Briefcase,
   GitBranch,
   ListOrdered,
+  AlignEndHorizontal,
+  Hash,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { AVLVisualizer } from "@/components/visualizer/AVLVisualizer";
@@ -27,8 +29,10 @@ import { BPlusTreeVisualizer } from "@/components/visualizer/BPlusTreeVisualizer
 import { SortVisualizer } from "@/components/visualizer/SortVisualizer";
 import { GreedyDPVisualizer } from "@/components/visualizer/GreedyDPVisualizer";
 import { GraphVisualizer } from "@/components/visualizer/GraphVisualizer";
+import { HeapVisualizer } from "@/components/visualizer/HeapVisualizer";
+import { HashingVisualizer } from "@/components/visualizer/HashingVisualizer";
 
-type AlgorithmCategory = "tree" | "graph" | "algorithm" | "greedy" | "dp";
+type AlgorithmCategory = "tree" | "graph" | "algorithm" | "greedy" | "dp" | "heap" | "hashing";
 
 interface AlgorithmCard {
   id: string;
@@ -233,6 +237,62 @@ const algorithms: AlgorithmCard[] = [
     icon: <ListOrdered className="w-5 h-5" />,
     accentColor: "#00CC66",
   },
+  {
+    id: "minheap",
+    title: "Min Heap",
+    category: "heap",
+    description: "Binary tree where parent is always smaller than children. Visualizes inserts and extract-min.",
+    icon: <AlignEndHorizontal className="w-5 h-5" />,
+    accentColor: "#FFE500",
+  },
+  {
+    id: "maxheap",
+    title: "Max Heap",
+    category: "heap",
+    description: "Binary tree where parent is always larger than children. Visualizes inserts and extract-max.",
+    icon: <AlignEndHorizontal className="w-5 h-5" />,
+    accentColor: "#FF6B6B",
+  },
+  {
+    id: "fibheap",
+    title: "Fibonacci Heap",
+    category: "heap",
+    description: "Forest of min-heap ordered trees. Visualizes lazy inserts, and consolidate on extract-min.",
+    icon: <AlignEndHorizontal className="w-5 h-5" />,
+    accentColor: "#9B5DE5",
+  },
+  {
+    id: "chaining",
+    title: "Chaining",
+    category: "hashing",
+    description: "Resolves collisions using linked lists at each slot.",
+    icon: <Hash className="w-5 h-5" />,
+    accentColor: "#4D9FFF",
+  },
+  {
+    id: "linear_probing",
+    title: "Linear Probing",
+    category: "hashing",
+    description: "Resolves collisions by sequentially checking the next slots.",
+    icon: <Hash className="w-5 h-5" />,
+    accentColor: "#FF9F1C",
+  },
+  {
+    id: "quadratic_probing",
+    title: "Quadratic Probing",
+    category: "hashing",
+    description: "Resolves collisions by checking slots at quadratic intervals.",
+    icon: <Hash className="w-5 h-5" />,
+    accentColor: "#00CC66",
+  },
+  {
+    id: "double_hashing",
+    title: "Double Hashing",
+    category: "hashing",
+    description: "Resolves collisions using a secondary hash function for step size.",
+    icon: <Hash className="w-5 h-5" />,
+    accentColor: "#9B5DE5",
+  },
 ];
 
 export default function DashboardPage() {
@@ -291,6 +351,50 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {filtered
               .filter((a) => a.category === "graph")
+              .map((algo) => (
+                <Card
+                  key={algo.id}
+                  title={algo.title}
+                  description={algo.description}
+                  icon={algo.icon}
+                  accentColor={algo.accentColor}
+                  onClick={() => setActiveModal(algo.id)}
+                />
+              ))}
+          </div>
+        </section>
+
+        {/* Heaps */}
+        <section className="mb-12">
+          <h2 className="text-2xl font-black uppercase mb-6 flex items-center gap-3">
+            <span className="w-4 h-8 bg-accent-orange border-brutal inline-block" />
+            Heaps
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {filtered
+              .filter((a) => a.category === "heap")
+              .map((algo) => (
+                <Card
+                  key={algo.id}
+                  title={algo.title}
+                  description={algo.description}
+                  icon={algo.icon}
+                  accentColor={algo.accentColor}
+                  onClick={() => setActiveModal(algo.id)}
+                />
+              ))}
+          </div>
+        </section>
+
+        {/* Hashing */}
+        <section className="mb-12">
+          <h2 className="text-2xl font-black uppercase mb-6 flex items-center gap-3">
+            <span className="w-4 h-8 bg-primary border-brutal inline-block" />
+            Hashing
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {filtered
+              .filter((a) => a.category === "hashing")
               .map((algo) => (
                 <Card
                   key={algo.id}
@@ -461,6 +565,45 @@ export default function DashboardPage() {
           algorithm={activeModal as any}
         />
       )}
+
+      {/* Heap Modals */}
+      <HeapVisualizer
+        isOpen={activeModal === "minheap"}
+        onClose={() => setActiveModal(null)}
+        type="min"
+      />
+      <HeapVisualizer
+        isOpen={activeModal === "maxheap"}
+        onClose={() => setActiveModal(null)}
+        type="max"
+      />
+      <HeapVisualizer
+        isOpen={activeModal === "fibheap"}
+        onClose={() => setActiveModal(null)}
+        type="fibonacci"
+      />
+      
+      {/* Hashing Modals */}
+      <HashingVisualizer
+        isOpen={activeModal === "chaining"}
+        onClose={() => setActiveModal(null)}
+        technique="chaining"
+      />
+      <HashingVisualizer
+        isOpen={activeModal === "linear_probing"}
+        onClose={() => setActiveModal(null)}
+        technique="linear"
+      />
+      <HashingVisualizer
+        isOpen={activeModal === "quadratic_probing"}
+        onClose={() => setActiveModal(null)}
+        technique="quadratic"
+      />
+      <HashingVisualizer
+        isOpen={activeModal === "double_hashing"}
+        onClose={() => setActiveModal(null)}
+        technique="double"
+      />
     </>
   );
 }
